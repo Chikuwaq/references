@@ -85,10 +85,11 @@ def need_doi(entry):
    return entry['ENTRYTYPE'] in ['article', 'inproceedings']
 
 
+def need_url(entry):
+   return need_doi(entry) or (entry['ENTRYTYPE'] in ['online'])
+
+
 def clean_doi(entry):
-   if not need_doi(entry):
-      return
-   doi_domain_candidates = ['https://doi.org/', 'https://dx.doi.org/', 'http://dx.doi.org/']
    if 'doi' in entry.keys():
       for domain in doi_domain_candidates:
          entry['doi'] = entry['doi'].replace(domain, '')
@@ -98,7 +99,8 @@ def clean_doi(entry):
          if domain in entry['url']:
             entry['doi'] = entry['url'].replace(domain, '')
             return
-   raise KeyError(f"Could not deduce 'doi' from 'url' for the {entry['ENTRYTYPE']} {entry['ID']}!")
+   if need_doi(entry):
+      raise KeyError(f"Could not deduce 'doi' from 'url' for the {entry['ENTRYTYPE']} {entry['ID']}!")
 
 
 def is_doi_url(address):
@@ -108,10 +110,13 @@ def is_doi_url(address):
 def clean_url(entry):
    if 'url' in entry.keys() and is_doi_url(entry['url']):
       return
+   if 'url' in entry.keys() and 'doi' not in entry.keys():
+      return
    if 'doi' in entry.keys():
+      clean_doi(entry)
       entry['url'] = doi_domain_candidates[0] + entry['doi']
       return
-   if need_doi(entry):
+   if 'url' not in entry.keys() and need_url(entry):
       raise ValueError(f"'url' is missing for the {entry['ENTRYTYPE']} {entry['ID']}!")
    
 
