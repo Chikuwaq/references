@@ -1,10 +1,13 @@
 #!.venv/Scripts/python
 
 import bibtexparser
-# from bibtexparser.bparser import BibTexParser
+from bibtexparser.bparser import BibTexParser
 # from bibtexparser.customization import homogenize_latex_encoding
 import subprocess
 import re
+
+parser = BibTexParser(common_strings=True)
+parser.ignore_nonstandard_types = False  # recognize the entries @online
 
 doi_domain_candidates = ['https://doi.org/', 'https://dx.doi.org/', 'http://dx.doi.org/']
 
@@ -19,7 +22,7 @@ def parse(bibfile):
    
    # parse
    with open(bibfile, 'r') as file:
-      database = bibtexparser.load(file)  # simple parse
+      database = bibtexparser.load(file, parser=parser)  # simple parse
       # homogenize_latex_encoding is terrible, breaks the original content
       # parser = BibTexParser()
       # parser.customization = homogenize_latex_encoding
@@ -127,7 +130,7 @@ def clean_authors(entry):
    return entry
 
 def clean_journal_abbreviations(entry):
-   if entry['ENTRYTYPE'] in ['phdthesis', 'book', 'inbook', 'inproceedings', 'unpublished']: 
+   if entry['ENTRYTYPE'] in ['phdthesis', 'book', 'inbook', 'inproceedings', 'unpublished', 'online']: 
       return entry
    if entry['ENTRYTYPE'] == 'misc':
       if 'howpublished' not in entry.keys():
